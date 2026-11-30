@@ -3,20 +3,31 @@ use <common.scad>
 // 底面放置充电盘的圆槽直径，按直壁处测量（mm）。
 charger_cavity_diameter = 56.156;
 
+// 外环高度，从环底量到充电盘槽外侧的水平台阶（mm）。
+charger_skirt_height = 4.141;
+
 /* [Hidden] */
 skirt_wall = 2.02;
 foot_fillet = 0.505;
+ledge_z = 4.141; // Datum of the measured shell and socket profiles.
 
 function original_cavity_radius() = 28.078;
 function cavity_radius(d = charger_cavity_diameter) =
     assert(is_num(d) && d > 0, "charger_cavity_diameter must be a positive number in mm") d / 2;
 
-// obj_1_组合体.stl. Local origin is the centre of the charger, on the bed.
-module charger_shell(cavity_diameter = charger_cavity_diameter) {
+function skirt_bottom_z(h) =
+    assert(is_num(h) && h > 0, "charger_skirt_height must be a positive number in mm") ledge_z - h;
+// Each corner can use up to a third of the ring height, leaving a straight wall.
+function skirt_foot_radius(h) = min(foot_fillet, h / 3);
+
+// obj_1_组合体.stl. Work in the socket's frame until the final bed placement.
+module charger_shell(cavity_diameter = charger_cavity_diameter, skirt_height = charger_skirt_height) {
     cavity_r = cavity_radius(cavity_diameter);
     outer_r = cavity_r + skirt_wall;
     pocket_scale = cavity_r / original_cavity_radius();
-    roof_fillet = 0.303 * min(1, pocket_scale);
+    bottom_z = skirt_bottom_z(skirt_height);
+    foot_r = skirt_foot_radius(skirt_height);
+    roof_fillet = min(0.303 * min(1, pocket_scale), skirt_height / 3);
 
     // Fit the shoulder between the skirt and the fixed socket foot. A skirt
     // narrower than the foot joins it directly with a conical transition.
@@ -28,10 +39,10 @@ module charger_shell(cavity_diameter = charger_cavity_diameter) {
     ];
     rotate_extrude($fn = 180, convexity = 8)
         polygon(concat(
-            [[0, 5.151], [20.4525 * pocket_scale, 5.151], [21.4625 * pocket_scale, 4.141]],
-            arc_points([cavity_r - roof_fillet, 4.141 - roof_fillet], roof_fillet, 90, 0, 6),
-            arc_points([cavity_r + foot_fillet, foot_fillet], foot_fillet, 180, 270, 6),
-            arc_points([outer_r - foot_fillet, foot_fillet], foot_fillet, -90, 0, 6),
+            [[0, 5.151], [20.4525 * pocket_scale, 5.151], [21.4625 * pocket_scale, ledge_z]],
+            arc_points([cavity_r - roof_fillet, ledge_z - roof_fillet], roof_fillet, 90, 0, 6),
+            arc_points([cavity_r + foot_r, bottom_z + foot_r], foot_r, 180, 270, 6),
+            arc_points([outer_r - foot_r, bottom_z + foot_r], foot_r, -90, 0, 6),
             arc_points([cavity_r, 5.151], skirt_wall, 0, 90, 7),
             shoulder,
             [[neck_r, 10], [11.995, 10.20], [11.856, 10.54],
@@ -39,31 +50,35 @@ module charger_shell(cavity_diameter = charger_cavity_diameter) {
         ));
 }
 
-module cable_opening(cavity_diameter = charger_cavity_diameter) {
+module cable_opening(cavity_diameter = charger_cavity_diameter, skirt_height = charger_skirt_height) {
     cavity_r = cavity_radius(cavity_diameter);
     outer_r = cavity_r + skirt_wall;
+    bottom_z = skirt_bottom_z(skirt_height);
+    foot_r = skirt_foot_radius(skirt_height);
     // Half the arched opening in the tangent/Z plane, from crown to foot.
-    arch = [[0, 4.141], [2.89, 4.141], [3.60, 4.08], [3.93, 4.00],
+    reference_arch = [[0, ledge_z], [2.89, ledge_z], [3.60, 4.08], [3.93, 4.00],
             [4.51, 3.75], [4.89, 3.50], [5.39, 3.00], [5.72, 2.50],
             [5.93, 2.00], [6.17, 1.50], [6.54, 1.00], [7.12, 0.50],
             [7.47, 0.30], [8.04, 0.10], [8.52, 0.02], [8.88, 0]];
+    height_scale = skirt_height / ledge_z;
+    arch = [for (p = reference_arch) [p.x, bottom_z + p.y * height_scale]];
     function arch_point(i, allowance) =
         let (d = arch[min(i + 1, len(arch) - 1)] - arch[max(0, i - 1)])
         arch[i] + allowance * [-d.y, d.x] / norm(d);
     // Keep the cable width while its rounded mouth fits across the pocket.
-    width_scale = min(1, cavity_r / (arch[len(arch) - 1].x + foot_fillet));
+    width_scale = min(1, cavity_r / (arch[len(arch) - 1].x + foot_r));
     function section(radius, allowance, flat = false) =
         let (side = [for (i = [0 : len(arch) - 1]) arch_point(i, allowance)],
              end = side[len(side) - 1].x,
-             outline = concat([[0, -1], [end, -1]], [for (i = [len(side) - 1 : -1 : 0]) side[i]],
-                              [for (i = [1 : len(side) - 1]) [-side[i].x, side[i].y]], [[-end, -1]]))
+             floor_z = bottom_z - 1,
+             outline = concat([[0, floor_z], [end, floor_z]], [for (i = [len(side) - 1 : -1 : 0]) side[i]],
+                              [for (i = [1 : len(side) - 1]) [-side[i].x, side[i].y]], [[-end, floor_z]]))
         [for (p = outline) let (t = p.x * width_scale)
             [flat ? radius : sqrt(radius * radius - t * t), t, p.y]];
     rotate([0, 0, -84.53])
         loft(concat([section(0, 0, true)],
-            [for (a = [0 : 15 : 90]) section(outer_r - foot_fillet * (1 - sin(a)),
-                                             foot_fillet * (1 - cos(a)))],
-            [section(outer_r + foot_fillet, foot_fillet, true)]), fan_caps = true);
+            [for (a = [0 : 15 : 90]) section(outer_r - foot_r * (1 - sin(a)), foot_r * (1 - cos(a)))],
+            [section(outer_r + foot_r, foot_r, true)]), fan_caps = true);
 }
 
 module ball_recess(ball_diameter) {
@@ -104,17 +119,18 @@ module finger_slots(gap) {
 }
 
 module magsafe_base(ball_diameter = 17, finger_gap = 1.6, pitch = joint_pitch(),
-                    cavity_diameter = charger_cavity_diameter) {
-    difference() {
+                    cavity_diameter = charger_cavity_diameter, skirt_height = charger_skirt_height) {
+    // Place the ring foot on Z=0 for every height.
+    translate([0, 0, -skirt_bottom_z(skirt_height)]) difference() {
         union() {
-            charger_shell(cavity_diameter);
+            charger_shell(cavity_diameter, skirt_height);
             intersection() {
                 thread_blank(10.666, 11.811, 0.255, 0.083, 12.725, 12.45, 25.5, pitch);
                 rotate_extrude($fn = 144)
                     polygon([[0, 12.45], [11.82, 12.45], [11.82, 17.99], [10.2435, 25.5], [0, 25.5]]);
             }
         }
-        cable_opening(cavity_diameter);
+        cable_opening(cavity_diameter, skirt_height);
         ball_recess(ball_diameter);
         finger_slots(finger_gap);
         // The uploaded base has an enclosed annular cavity around its centre pin.

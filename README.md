@@ -16,7 +16,7 @@ python scripts/lint_scad.py
 
 脚本自动检查 `models/` 下所有 `.scad` 文件，包括公共库；另外运行
 [.openscad-lint.json](./.openscad-lint.json) 中列出的参数组合。当前额外覆盖
-Baseus 底座与组合入口的 `charger_cavity_diameter`，以及 H3C 的
+Baseus 底座与组合入口的 `charger_cavity_diameter` 和 `charger_skirt_height`，以及 H3C 的
 `section_view="top"` 和 `print_ready=false`，默认参数由全量检查覆盖。
 新增模型会自动加入检查，新增参数分支时应在该配置中补充组合。
 

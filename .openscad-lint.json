@@ -1,15 +1,19 @@
 [
     {
         "file": "models/baseus-25w-magsafe/base.scad",
-        "defines": ["charger_cavity_diameter=12"]
+        "defines": ["charger_cavity_diameter=12", "charger_skirt_height=0.6"]
     },
     {
         "file": "models/baseus-25w-magsafe/base.scad",
         "defines": ["charger_cavity_diameter=40"]
     },
     {
+        "file": "models/baseus-25w-magsafe/base.scad",
+        "defines": ["charger_skirt_height=8"]
+    },
+    {
         "file": "models/baseus-25w-magsafe/baseus-25w-magsafe.scad",
-        "defines": ["charger_cavity_diameter=90"]
+        "defines": ["charger_cavity_diameter=90", "charger_skirt_height=8"]
     },
     {
         "file": "models/h3c-desiccant/baffles_section.scad",

@@ -1,7 +1,7 @@
 use <base.scad>
 use <nut.scad>
 
-// Set charger_cavity_diameter at the top of base.scad for both entries.
+// Set charger_cavity_diameter and charger_skirt_height in base.scad for both entries.
 // Preserve the source bed positions and the clearance when the skirt grows.
 base_center = [143.39696, 142.60474, 0];
 nut_center = [101.01339, 101.67099, 0];

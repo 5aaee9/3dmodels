@@ -11,18 +11,21 @@
 原底座含有重叠壳体。源码按实体轮廓重建，并保留中心柱周围的封闭环腔。
 圆角、螺纹牙形和握持凸瓣按网格截面拟合。所有几何都在本目录的 SCAD 源码中。
 
-## 修改充电盘槽内径
+## 修改充电盘槽内径和外环高度
 
-在 `base.scad` 顶部修改 `charger_cavity_diameter = 56.156;`，或在 OpenSCAD 的自定义面板中设置该参数。它表示底面大圆槽直壁处的直径，单位为毫米。保存源文件后，组合视图也会使用该值。
+在 `base.scad` 顶部或 OpenSCAD 的自定义面板中设置尺寸，单位为毫米。保存源文件后，单件和组合入口共用这些设置。
+
+- `charger_cavity_diameter = 56.156;` 控制底面大圆槽直壁处的直径。
+- `charger_skirt_height = 4.141;` 控制外环从底边（打印面 `Z=0`）到槽内靠外圈的水平台阶的高度。环高取正数。走线口随环高贯通到台阶，较矮的环会自动缩小边缘圆角。
 
 内径取正数。裙边单侧壁厚为 2.02 mm，因此 **裙边外径 = 槽内径 + 4.04 mm**。默认内径 56.156 mm 对应外径 60.196 mm。槽底台阶随内径调整，走线缺口一直通到裙边外侧。
 
 球窝配合 17 mm 球头，其根部直径为 24.30 mm。若裙边外径小于这个尺寸，整件最宽处在球窝根部。极小内径下，走线开口会随槽径收窄，实际装配还需容纳线缆。
 
-下面的命令导出内径 70 mm、裙边外径 74.04 mm 的底座。
+下面的命令导出内径 70 mm、裙边外径 74.04 mm、环高 8 mm 的底座。
 
 ```sh
-openscad -D 'charger_cavity_diameter=70' --export-format binstl -o base_70mm.stl base.scad
+openscad -D 'charger_cavity_diameter=70' -D 'charger_skirt_height=8' --export-format binstl -o base_70x8.stl base.scad
 ```
 
 ## 导出
