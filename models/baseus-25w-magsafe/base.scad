@@ -1,10 +1,10 @@
 use <common.scad>
 
 // 底面放置充电盘的圆槽直径，按直壁处测量（mm）。
-charger_cavity_diameter = 56.156;
+charger_cavity_diameter = 57.8;
 
 // 外环高度，从环底量到充电盘槽外侧的水平台阶（mm）。
-charger_skirt_height = 4.141;
+charger_skirt_height = 6;
 
 /* [Hidden] */
 skirt_wall = 2.02;
